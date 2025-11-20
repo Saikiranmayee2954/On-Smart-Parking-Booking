@@ -1,0 +1,231 @@
+JAVA CODE
+
+
+Bookingconfirmation.java:
+
+package com.example.smartpark;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+public class BookingConfirmationActivity extends AppCompatActivity {
+
+    TextView txtSlot, txtCost;
+    Button btnProceed;
+    Spinner spinnerPayment;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_booking_confirmation);
+
+        txtSlot = findViewById(R.id.txtSlot);
+        txtCost = findViewById(R.id.txtCost);
+        btnProceed = findViewById(R.id.btnProceed);
+        spinnerPayment = findViewById(R.id.spinnerPayment);
+
+        String slotName = getIntent().getStringExtra("slotName");
+        txtSlot.setText("Slot Booked: " + slotName);
+        txtCost.setText("Parking Cost: ₹20");
+
+        // Setup payment dropdown
+        String[] paymentMethods = {"UPI", "Credit/Debit Card", "Cash"};
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, paymentMethods);
+        spinnerPayment.setAdapter(adapter);
+
+        btnProceed.setOnClickListener(v -> {
+            String selectedMethod = spinnerPayment.getSelectedItem().toString();
+            Toast.makeText(this, "Paying via: " + selectedMethod, Toast.LENGTH_SHORT).show();
+
+            Intent intent = new Intent(BookingConfirmationActivity.this, ThankYouActivity.class);
+            intent.putExtra("paymentMethod", selectedMethod);
+            intent.putExtra("slotName", slotName);
+            startActivity(intent);
+            finish();
+        });
+    }
+}
+
+
+
+ Parkingslot.java:
+package com.example.smartpark;
+
+public class ParkingSlot {
+    public String location;
+    public boolean available;
+
+    public ParkingSlot() {} // Required empty constructor for Firebase
+
+    public ParkingSlot(String location, boolean available) {
+        this.location = location;
+        this.available = available;
+    }
+}
+
+
+
+Thankyou.java:
+
+                     package com.example.smartpark;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+public class ThankYouActivity extends AppCompatActivity {
+
+    TextView txtSummary;
+    Button btnReturn;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_thank_you);
+
+        txtSummary = findViewById(R.id.txtsummary);
+        btnReturn = findViewById(R.id.btnreturn);
+
+        String slotName = getIntent().getStringExtra("slotName");
+        String paymentMethod = getIntent().getStringExtra("paymentMethod");
+
+        // Set the summary message
+        String summary = "Slot: " + slotName + "\nPayment Method: " + paymentMethod + "\nAmount Paid: ₹20";
+        txtSummary.setText(summary);
+
+        btnReturn.setOnClickListener(v -> {
+            Intent intent = new Intent(ThankYouActivity.this, UserDashboardActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            finish();
+        });
+    }
+}
+
+
+SlotAdapter.java:
+
+
+package com.example.smartpark;
+
+import android.content.Context;
+import android.content.Intent;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.List;
+
+Public class SlotAdapter extends RecyclerView.Adapter<SlotAdapter.SlotViewHolder> {
+
+    Context context;
+    List<ParkingSlot> slots;
+
+    public SlotAdapter(Context context, List<ParkingSlot> slots) {
+        this.context = context;
+        this.slots = slots;
+    }
+
+    @NonNull
+    @Override
+    public SlotViewHolder onCreateViewHolder(@NonNull ViewGroup parent,  int viewType) {
+        View view = LayoutInflater.from(context).inflate(R.layout.item_slot, parent, false);
+        return new SlotViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull SlotViewHolder holder, int position)   {
+        ParkingSlot slot = slots.get(position);
+        holder.tvSlotLocation.setText(slot.location);
+        holder.tvAvailability.setText(slot.available ? "Available" : "Occupied");
+        holder.tvAvailability.setTextColor(ContextCompat.getColor(context,
+                slot.available ? android.R.color.holo_green_dark : android.R.color.holo_red_dark));
+
+        holder.btnBook.setEnabled(slot.available);
+
+        holder.btnBook.setOnClickListener(v -> {
+            // Disable button and change UI
+            holder.btnBook.setText("Booked");
+            holder.btnBook.setEnabled(false);
+            holder.btnBook.setBackgroundColor(ContextCompat.getColor(context,             android.R.color.darker_gray));
+
+            // Start booking confirmation activity
+            Intent intent = new Intent(context, BookingConfirmationActivity.class);
+            intent.putExtra("slotName", slot.location); // pass slot name to next       activity
+            context.startActivity(intent);
+        });
+    }
+
+    @Override
+    public int getItemCount() {
+        return slots.size();
+    }
+
+    public static class SlotViewHolder extends RecyclerView.ViewHolder {
+        TextView tvSlotLocation, tvAvailability;
+        Button btnBook;
+
+        public SlotViewHolder(@NonNull View itemView) {
+            super(itemView);
+            tvSlotLocation = itemView.findViewById(R.id.tvSlotLocation);
+            tvAvailability = itemView.findViewById(R.id.tvAvailability);
+            btnBook = itemView.findViewById(R.id.btnBook);
+        }
+    }
+}
+
+
+     UserDashboard.java:
+
+
+package com.example.smartpark;
+
+import android.os.Bundle;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.ArrayList;
+
+public class UserDashboardActivity extends AppCompatActivity {
+
+    RecyclerView rvSlots;
+    ArrayList<ParkingSlot> slotList;
+    SlotAdapter slotAdapter;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_user_dashboard);
+
+        rvSlots = findViewById(R.id.rvSlots);
+        rvSlots.setLayoutManager(new LinearLayoutManager(this));
+        slotList = new ArrayList<>();
+
+        // 🟢 Static test data
+        slotList.add(new ParkingSlot("A1 - Main Gate", true));
+        slotList.add(new ParkingSlot("B2 - Library", false));
+        slotList.add(new ParkingSlot("C3 - Admin Block", true));
+        slotList.add(new ParkingSlot("A2 - Campus gate", true));
+        slotList.add(new ParkingSlot("B3 - Cafe Slot", false));
+        slotList.add(new ParkingSlot("C4- Canteen block", true));
+
+        slotAdapter = new SlotAdapter(this, slotList);
+        rvSlots.setAdapter(slotAdapter);
+    }
+} 
